@@ -1,8 +1,37 @@
-# Project place file
-/NEEDFORSEAT.rbxlx
+# Roblox Studio files
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
 
-# Roblox Studio lock files
-/*.rbxlx.lock
-/*.rbxl.lock
-
+# Rojo / Tooling build artifacts
 sourcemap.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Agent skills & local tooling
+.agents/skills/
+.claude/
+
+# Raw 3D / binary assets
+*.glb
+*.gltf
+*.fbx
+*.obj
+*.mtl
+*.blend
+*.blend1
+*.zip
+
+# Temp / logs / caches
+*.log
+*.tmp
+.tmp_*
+tmp_*
+_Tmp*
+*.pyc
+__pycache__/
+node_modules/

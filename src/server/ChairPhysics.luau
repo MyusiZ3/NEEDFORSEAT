@@ -94,7 +94,11 @@ function ChairPhysics:RegisterRacer(racer)
 				racer.SpinoutTime = ChairTuning.SpinoutSeconds
 				racer.Charge = 0
 				racer.BoostTime = 0
-				root.AssemblyLinearVelocity = vel * 0.35
+				if racer.Player then
+					self.Remotes.ChairControl:FireClient(racer.Player, "Spinout", ChairTuning.SpinoutSeconds)
+				else
+					root.AssemblyLinearVelocity = vel * 0.35
+				end
 				self.Remotes.ImpactEffect:FireAllClients(root.Position, Vector3.new(0, 10, 0), "Liquid", GameConfig.Items.KopiTumpah.Color, Vector3.new(2, 1, 2), true)
 			end
 			return
@@ -114,8 +118,12 @@ function ChairPhysics:RegisterRacer(racer)
 				hit.Transparency = 1
 
 				-- Retain speed based on material toughness (Glass & Paper barely slow you!)
-				local retained = Vector3.new(vel.X * spec.SpeedRetention, vel.Y, vel.Z * spec.SpeedRetention)
-				root.AssemblyLinearVelocity = retained
+				if racer.Player then
+					self.Remotes.ChairControl:FireClient(racer.Player, "RetainSpeed", spec.SpeedRetention)
+				else
+					local retained = Vector3.new(vel.X * spec.SpeedRetention, vel.Y, vel.Z * spec.SpeedRetention)
+					root.AssemblyLinearVelocity = retained
+				end
 
 				self.Remotes.ImpactEffect:FireAllClients(hit.Position, vel, matType, hit.Color, hit.Size, true)
 
@@ -165,8 +173,6 @@ function ChairPhysics:ResetRacerTo(racer, pos, dir)
 	local look = flatUnit(dir, Vector3.xAxis)
 	local cf = CFrame.lookAt(pos, pos + look)
 	racer.Grounded = false
-	racer.Chair.Motor.Enabled = false
-	racer.Chair.Motor.PlaneVelocity = Vector2.zero
 	racer.Gas = 0
 	racer.Steer = 0
 	racer.DriftHeld = false
@@ -175,17 +181,26 @@ function ChairPhysics:ResetRacerTo(racer, pos, dir)
 	racer.BoostTime = 0
 	racer.SpinoutTime = 0
 	racer.Heading = look
-	racer.Chair.Align.CFrame = cf.Rotation
-	root.CFrame = cf
-	root.AssemblyLinearVelocity = Vector3.zero
-	root.AssemblyAngularVelocity = Vector3.zero
 	racer.LockUntil = os.clock() + 0.25
+
+	if racer.Player then
+		self.Remotes.ChairControl:FireClient(racer.Player, "ResetTo", pos, look)
+	else
+		racer.Chair.Motor.Enabled = false
+		racer.Chair.Motor.PlaneVelocity = Vector2.zero
+		racer.Chair.Align.CFrame = cf.Rotation
+		root.CFrame = cf
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+	end
 end
 
 function ChairPhysics:ApplyBoost(racer, maxSpeed, duration, kick)
 	racer.BoostMaxSpeed = math.max(racer.BoostMaxSpeed, maxSpeed)
 	racer.BoostTime = math.max(racer.BoostTime, duration)
-	if kick and kick > 0 then
+	if racer.Player then
+		self.Remotes.ChairControl:FireClient(racer.Player, "Boost", maxSpeed, duration, kick or 0)
+	elseif kick and kick > 0 then
 		local root = racer.Chair.Root
 		local v = root.AssemblyLinearVelocity
 		root.AssemblyLinearVelocity = Vector3.new(v.X + racer.Heading.X * kick, v.Y, v.Z + racer.Heading.Z * kick)
@@ -341,7 +356,18 @@ function ChairPhysics:Step(dt)
 			continue
 		end
 
-		-- Locked on grid (countdown)
+		-- Human-driven chairs are simulated locally on the driver's client for 0ms lag!
+		if not racer.IsBot then
+			if racer.BoostTime > 0 then
+				racer.BoostTime = math.max(0, racer.BoostTime - dt)
+			end
+			if racer.SpinoutTime > 0 then
+				racer.SpinoutTime = math.max(0, racer.SpinoutTime - dt)
+			end
+			continue
+		end
+
+		-- Locked on grid (countdown) for BOTs
 		if racer.Locked or now < racer.LockUntil then
 			chair.Motor.Enabled = true
 			chair.Motor.PlaneVelocity = Vector2.zero

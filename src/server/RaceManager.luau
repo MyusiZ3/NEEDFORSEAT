@@ -112,11 +112,9 @@ function RaceManager:_bindRemotes()
 		local racer = self.PlayerToRacer[player]
 		if not racer then return end
 
-		if action == "Input" then
-			racer.Gas = math.clamp(tonumber(a) or 0, -1, 1)
-			racer.Steer = math.clamp(tonumber(b) or 0, -1, 1)
-			racer.DriftHeld = c == true
-			racer.LastInput = os.clock()
+		if action == "ClientBoost" then
+			-- Client triggered a drift-release boost; track briefly so server allows glass/metal boost smash
+			racer.BoostTime = math.max(racer.BoostTime, ChairTuning.BoostSeconds)
 		elseif action == "Jump" then
 			-- Also allow Space to trigger Start Boost during Countdown!
 			if self.State == "Countdown" then
@@ -253,6 +251,7 @@ function RaceManager:StartRace(mode, humanPlayers, fillWithBots)
 			DriftEffect = profile.EquippedEffect,
 			DisplayName = player.DisplayName,
 			IsBot = false,
+			OwnerPlayer = player,
 		})
 
 		local racer = self.Physics:RegisterRacer({
@@ -446,6 +445,9 @@ function RaceManager:_finishRace()
 			r.DNF = true
 		end
 		r.Locked = true
+		if r.Player and r.Player.Parent then
+			self.Remotes.ChairControl:FireClient(r.Player, "SetLocked", true)
+		end
 
 		local coins = 0
 		local rpDelta = 0
@@ -551,6 +553,12 @@ function RaceManager:_tick()
 			self.State = "Racing"
 			for _, r in ipairs(self.ActiveRacers) do
 				r.Locked = false
+				if r.Player then
+					if r.Chair.Root:CanSetNetworkOwnership() then
+						r.Chair.Root:SetNetworkOwner(r.Player)
+					end
+					self.Remotes.ChairControl:FireClient(r.Player, "SetLocked", false)
+				end
 				if r.StartBoostHit then
 					self.Physics:ApplyBoost(r, ChairTuning.StartBoostSpeed, ChairTuning.StartBoostSeconds, 16)
 				end

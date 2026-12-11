@@ -146,9 +146,9 @@ function ChairFactory.Create(parent, name, spawnCF, options)
 	align.Name = "HeadingAlign"
 	align.Mode = Enum.OrientationAlignmentMode.OneAttachment
 	align.Attachment0 = att
-	align.Responsiveness = 52
-	align.MaxTorque = 1000000
-	align.MaxAngularVelocity = 16
+	align.Responsiveness = 120
+	align.MaxTorque = 2000000
+	align.MaxAngularVelocity = 24
 	align.CFrame = spawnCF.Rotation
 	align.Parent = root
 
@@ -160,7 +160,7 @@ function ChairFactory.Create(parent, name, spawnCF, options)
 	motor.PrimaryTangentAxis = Vector3.xAxis
 	motor.SecondaryTangentAxis = Vector3.zAxis
 	motor.ForceLimitsEnabled = true
-	motor.MaxForce = 24000
+	motor.MaxForce = 65000
 	motor.PlaneVelocity = Vector2.zero
 	motor.Enabled = false
 	motor.Parent = root
@@ -192,7 +192,11 @@ function ChairFactory.Create(parent, name, spawnCF, options)
 
 	root.Anchored = false
 	if root:CanSetNetworkOwnership() then
-		root:SetNetworkOwner(nil)
+		if options.OwnerPlayer then
+			root:SetNetworkOwner(options.OwnerPlayer)
+		else
+			root:SetNetworkOwner(nil)
+		end
 	end
 
 	return {
